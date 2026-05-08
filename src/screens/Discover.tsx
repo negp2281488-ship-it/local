@@ -1,25 +1,19 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, Crown, SlidersHorizontal } from 'lucide-react'
-import { profiles } from '../data'
 import { useStore } from '../store/useStore'
 import OrbBackground from '../components/ui/OrbBackground'
 
 const filters = ['Все', 'Онлайн', 'VIP', 'Новые']
 
-const spotlightMeta = [
-  { name: 'Sophia',  label: 'Популярна' },
-  { name: 'Алиса',   label: 'Онлайн' },
-  { name: 'Mia',     label: 'VIP' },
-  { name: 'Nika',    label: 'Новенькая' },
-  { name: 'Diana',   label: 'Горячая' },
-  { name: 'Vlada',   label: 'Онлайн' },
-]
-
 export default function Discover() {
   const [filter, setFilter] = useState('Все')
   const [search, setSearch] = useState('')
-  const { openProfileOverlay, setCurrentChat, setScreen } = useStore()
+  const { openProfileOverlay, setCurrentChat, setScreen, profiles, profileStatus, profileError } = useStore()
+  const spotlight = profiles.slice(0, 6).map((profile, index) => ({
+    name: profile.name,
+    label: profile.premium ? 'VIP' : profile.online ? 'Онлайн' : index === 0 ? 'Популярна' : 'Новая',
+  }))
 
   const filtered = profiles.filter(p => {
     if (filter === 'Онлайн' && !p.online) return false
@@ -91,7 +85,7 @@ export default function Discover() {
               <span className="text-xs font-semibold uppercase tracking-widest text-text-muted">В центре внимания</span>
             </div>
             <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              {spotlightMeta.map(s => {
+              {spotlight.map(s => {
                 const p = profiles.find(x => x.name === s.name)
                 if (!p) return null
                 return (
@@ -105,9 +99,8 @@ export default function Discover() {
                     <div className="relative">
                       <div className="h-16 w-16 rounded-2xl overflow-hidden"
                         style={{
-                          backgroundImage: `url(${p.photo})`,
+                          backgroundImage: p.photo ? `url(${p.photo})` : p.grad,
                           backgroundSize: 'cover', backgroundPosition: 'center top',
-                          background: p.photo ? undefined : p.grad,
                           boxShadow: p.online ? '0 0 0 2px #FF4D8D' : '0 0 0 2px rgba(255,255,255,0.1)',
                         }}>
                         {p.photo && (
@@ -131,6 +124,16 @@ export default function Discover() {
           {/* Profile grid */}
           <div>
             <div className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-muted">Все анкеты</div>
+            {profileStatus === 'loading' && (
+              <div className="mb-3 rounded-2xl px-4 py-3 text-sm text-text-secondary glass-card">
+                Загружаем анкеты из API...
+              </div>
+            )}
+            {profileError && (
+              <div className="mb-3 rounded-2xl px-4 py-3 text-sm text-primary glass-card">
+                {profileError}
+              </div>
+            )}
             <motion.div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" layout>
               <AnimatePresence mode="popLayout">
                 {filtered.map((p, i) => (
@@ -151,8 +154,7 @@ export default function Discover() {
                     <div
                       className="absolute inset-0"
                       style={{
-                        background: p.grad,
-                        backgroundImage: p.photo ? `url(${p.photo})` : undefined,
+                        backgroundImage: p.photo ? `url(${p.photo})` : p.grad,
                         backgroundSize: 'cover', backgroundPosition: 'center top',
                       }}
                     />

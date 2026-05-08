@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { useStore } from './store/useStore'
 import Sidebar from './components/layout/Sidebar'
@@ -21,7 +22,12 @@ const screens = {
 
 export default function App() {
   const screen = useStore(s => s.screen)
+  const initializeAuth = useStore(s => s.initializeAuth)
   const CurrentScreen = screens[screen]
+
+  useEffect(() => {
+    void initializeAuth()
+  }, [initializeAuth])
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-bg-deep">

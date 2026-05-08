@@ -2,7 +2,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, MessageCircle, Crown, Image, Video, Lock } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStore } from '../../store/useStore'
-import { profiles } from '../../data'
 
 const toastStyle = {
   background: '#0F0D1C', color: '#EDE9F5',
@@ -10,7 +9,7 @@ const toastStyle = {
 }
 
 export default function ProfileOverlay() {
-  const { profileOverlay, closeProfileOverlay, buyPack, purchasedPacks, balance, setScreen, setCurrentChat } = useStore()
+  const { profileOverlay, closeProfileOverlay, buyPack, purchasedPacks, balance, setScreen, setCurrentChat, profiles } = useStore()
   const profile = profiles.find(p => p.name === profileOverlay)
 
   const handleChat = () => {
@@ -62,9 +61,8 @@ export default function ProfileOverlay() {
                 <div
                   className="absolute inset-0"
                   style={{
-                    backgroundImage: `url(${profile.photo})`,
+                    backgroundImage: profile.photo ? `url(${profile.photo})` : profile.grad,
                     backgroundSize: 'cover', backgroundPosition: 'center top',
-                    background: profile.photo ? undefined : profile.grad,
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />

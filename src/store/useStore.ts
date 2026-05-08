@@ -1,7 +1,10 @@
 import { create } from 'zustand'
-import { Message, initialMessages, autoReplies, profiles } from '../data'
+import { api, clearSession, getStoredSession, saveSession, type PersonaListItem, type UserResponse } from '../lib/api'
+import { Conversation, Message, Profile, autoReplies, conversations as fallbackConversations, initialMessages, profiles as fallbackProfiles } from '../data'
 
 export type Screen = 'welcome' | 'discover' | 'chat' | 'swipe' | 'store' | 'roulette'
+type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
+type AuthMode = 'login' | 'register'
 
 interface StoreState {
   screen: Screen
@@ -15,32 +18,121 @@ interface StoreState {
   lastClaimDate: string | null
   coinFlipBet: number
   scratchPurchased: boolean
+  profiles: Profile[]
+  conversations: Conversation[]
+  profileStatus: LoadStatus
+  profileError: string | null
+  authStatus: LoadStatus
+  authError: string | null
+  authMode: AuthMode
+  token: string | null
+  refreshToken: string | null
+  user: UserResponse | null
+  chatSessions: Record<string, string>
+  sendingChats: string[]
 
   setScreen: (s: Screen) => void
   addBalance: (n: number) => void
   spendBalance: (n: number) => boolean
   setCurrentChat: (name: string) => void
-  sendMessage: (text: string) => void
+  sendMessage: (text: string) => Promise<void>
   openProfileOverlay: (name: string) => void
   closeProfileOverlay: () => void
   likeProfile: (name: string) => void
   buyPack: (profileName: string, packId: number, price: number) => boolean
   setCoinFlipBet: (n: number) => void
   claimStreak: () => void
+  initializeAuth: () => Promise<void>
+  login: (email: string, password: string) => Promise<boolean>
+  register: (payload: { email: string; password: string; firstName: string; lastName: string }) => Promise<boolean>
+  logout: () => void
+  setAuthMode: (mode: AuthMode) => void
+  loadPersonas: () => Promise<void>
+  loadBalance: () => Promise<void>
+  loadChat: (name: string) => Promise<void>
 }
 
 let msgIdCounter = 100
 
+const profileGradients = [
+  'linear-gradient(160deg,#2e0f1a,#5a1040)',
+  'linear-gradient(160deg,#0f1a2e,#102050)',
+  'linear-gradient(160deg,#2e1f0f,#503010)',
+  'linear-gradient(160deg,#0f2e1a,#105025)',
+  'linear-gradient(160deg,#1a0f2e,#301060)',
+  'linear-gradient(160deg,#2e1a0f,#602010)',
+]
+
+const profileEmoji = ['🌸', '✨', '💫', '🌙', '🦋', '🌺']
+
 function getAutoReply(name: string): string {
-  const replies = autoReplies[name] ?? autoReplies['default']
+  const replies = autoReplies[name] ?? autoReplies.default
   return replies[Math.floor(Math.random() * replies.length)]
 }
 
+function timeNow() {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+function formatMessageTime(value?: string) {
+  if (!value) return timeNow()
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return timeNow()
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function stableNumber(value: string, min: number, max: number) {
+  const sum = Array.from(value).reduce((acc, char) => acc + char.charCodeAt(0), 0)
+  return min + (sum % (max - min + 1))
+}
+
+function mapPersona(persona: PersonaListItem, index: number): Profile {
+  const fallback = fallbackProfiles.find(p => p.name === persona.name) ?? fallbackProfiles[index % fallbackProfiles.length]
+  const tags = persona.interests?.length ? persona.interests : fallback?.tags ?? []
+
+  return {
+    publicId: persona.public_id,
+    name: persona.name,
+    age: persona.age ?? fallback?.age ?? stableNumber(persona.public_id, 21, 29),
+    city: persona.location ?? fallback?.city ?? '',
+    emoji: fallback?.emoji ?? profileEmoji[index % profileEmoji.length],
+    photo: persona.primary_photo ?? fallback?.photo ?? '',
+    grad: fallback?.grad ?? profileGradients[index % profileGradients.length],
+    tags,
+    online: persona.is_online,
+    premium: persona.is_vip,
+    fans: fallback?.fans ?? stableNumber(persona.public_id, 700, 4200),
+    bio: persona.description ?? fallback?.bio ?? '',
+    packs: fallback?.packs ?? [],
+    telegram: fallback?.telegram,
+  }
+}
+
+function buildConversations(profiles: Profile[], messages: Record<string, Message[]>): Conversation[] {
+  if (!profiles.length) return fallbackConversations
+
+  return profiles.map(profile => {
+    const chatMessages = messages[profile.name] ?? []
+    const last = chatMessages[chatMessages.length - 1]
+    return {
+      name: profile.name,
+      emoji: profile.emoji,
+      preview: last?.text ?? profile.bio ?? 'Start a conversation',
+      time: last?.time ?? 'now',
+      unread: 0,
+      online: profile.online,
+    }
+  })
+}
+
+const stored = typeof window !== 'undefined' ? getStoredSession() : { token: null, refresh: null }
+
 export const useStore = create<StoreState>((set, get) => ({
   screen: 'welcome',
-  balance: 500,
+  balance: stored.token ? 0 : 500,
   messages: initialMessages,
-  currentChat: 'Sophia',
+  currentChat: fallbackProfiles[0]?.name ?? '',
   profileOverlay: null,
   likedProfiles: [],
   purchasedPacks: [],
@@ -48,6 +140,18 @@ export const useStore = create<StoreState>((set, get) => ({
   lastClaimDate: null,
   coinFlipBet: 50,
   scratchPurchased: false,
+  profiles: fallbackProfiles,
+  conversations: fallbackConversations,
+  profileStatus: 'idle',
+  profileError: null,
+  authStatus: stored.token ? 'loading' : 'idle',
+  authError: null,
+  authMode: 'login',
+  token: stored.token,
+  refreshToken: stored.refresh,
+  user: null,
+  chatSessions: {},
+  sendingChats: [],
 
   setScreen: (screen) => set({ screen }),
 
@@ -67,31 +171,69 @@ export const useStore = create<StoreState>((set, get) => ({
         messages: { ...s.messages, [name]: msgs },
       }
     })
+    void get().loadChat(name)
   },
 
-  sendMessage: (text) => {
-    const { currentChat, messages } = get()
+  sendMessage: async (text) => {
+    const { currentChat, messages, profiles, token } = get()
     const profile = profiles.find(p => p.name === currentChat)
-    const now = new Date()
-    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+    const sentAt = timeNow()
+    const myMsg: Message = { id: String(++msgIdCounter), from: 'me', text, time: sentAt }
 
-    const myMsg: Message = { id: String(++msgIdCounter), from: 'me', text, time: timeStr }
-    const updated = [...(messages[currentChat] ?? []), myMsg]
-    set(s => ({ messages: { ...s.messages, [currentChat]: updated } }))
+    set(s => ({
+      messages: { ...s.messages, [currentChat]: [...(messages[currentChat] ?? []), myMsg] },
+      conversations: buildConversations(s.profiles, {
+        ...s.messages,
+        [currentChat]: [...(s.messages[currentChat] ?? []), myMsg],
+      }),
+      sendingChats: s.sendingChats.includes(currentChat) ? s.sendingChats : [...s.sendingChats, currentChat],
+    }))
 
-    setTimeout(() => {
-      const replyText = getAutoReply(currentChat)
-      const replyMsg: Message = { id: String(++msgIdCounter), from: 'her', text: replyText, time: timeStr, }
+    if (!token || !profile?.publicId) {
+      window.setTimeout(() => {
+        const replyMsg: Message = { id: String(++msgIdCounter), from: 'her', text: getAutoReply(currentChat), time: sentAt }
+        set(s => ({
+          messages: {
+            ...s.messages,
+            [currentChat]: [...(s.messages[currentChat] ?? []), replyMsg],
+          },
+          conversations: buildConversations(s.profiles, {
+            ...s.messages,
+            [currentChat]: [...(s.messages[currentChat] ?? []), replyMsg],
+          }),
+          sendingChats: s.sendingChats.filter(name => name !== currentChat),
+        }))
+      }, 1400 + Math.random() * 1200)
+      return
+    }
+
+    try {
+      const response = await api.chat(profile.publicId, text, get().chatSessions[currentChat])
+      const replyMsg: Message = { id: String(++msgIdCounter), from: 'her', text: response.content, time: timeNow() }
+
+      set(s => ({
+        chatSessions: { ...s.chatSessions, [currentChat]: response.session_id },
+        messages: {
+          ...s.messages,
+          [currentChat]: [...(s.messages[currentChat] ?? []), replyMsg],
+        },
+        conversations: buildConversations(s.profiles, {
+          ...s.messages,
+          [currentChat]: [...(s.messages[currentChat] ?? []), replyMsg],
+        }),
+      }))
+      void get().loadBalance()
+    } catch (error) {
+      const errorText = error instanceof Error ? error.message : 'Message failed'
+      const replyMsg: Message = { id: String(++msgIdCounter), from: 'her', text: errorText, time: timeNow() }
       set(s => ({
         messages: {
           ...s.messages,
           [currentChat]: [...(s.messages[currentChat] ?? []), replyMsg],
         },
       }))
-    }, 1400 + Math.random() * 1200)
-
-    if (profile?.premium) {
-      // premium profile message costs
+    } finally {
+      set(s => ({ sendingChats: s.sendingChats.filter(name => name !== currentChat) }))
     }
   },
 
@@ -127,5 +269,140 @@ export const useStore = create<StoreState>((set, get) => ({
       lastClaimDate: today,
       balance: s.balance + reward,
     }))
+  },
+
+  initializeAuth: async () => {
+    if (!get().token) return
+    set({ authStatus: 'loading', authError: null })
+    try {
+      const user = await api.me()
+      const session = getStoredSession()
+      set({ user, token: session.token, refreshToken: session.refresh, authStatus: 'ready' })
+      await get().loadPersonas()
+      await get().loadBalance()
+    } catch (error) {
+      clearSession()
+      set({
+        token: null,
+        refreshToken: null,
+        user: null,
+        authStatus: 'error',
+        authError: error instanceof Error ? error.message : 'Session expired',
+        balance: 500,
+        profiles: fallbackProfiles,
+        conversations: fallbackConversations,
+      })
+    }
+  },
+
+  login: async (email, password) => {
+    set({ authStatus: 'loading', authError: null })
+    try {
+      const session = await api.login(email, password)
+      saveSession(session)
+      const user = await api.me()
+      set({ token: session.token, refreshToken: session.refresh, user, authStatus: 'ready', authError: null })
+      await get().loadPersonas()
+      await get().loadBalance()
+      return true
+    } catch (error) {
+      set({ authStatus: 'error', authError: error instanceof Error ? error.message : 'Login failed' })
+      return false
+    }
+  },
+
+  register: async ({ email, password, firstName, lastName }) => {
+    set({ authStatus: 'loading', authError: null })
+    try {
+      const session = await api.register({ email, password, first_name: firstName, last_name: lastName })
+      saveSession(session)
+      const user = await api.me()
+      set({ token: session.token, refreshToken: session.refresh, user, authStatus: 'ready', authError: null })
+      await get().loadPersonas()
+      await get().loadBalance()
+      return true
+    } catch (error) {
+      set({ authStatus: 'error', authError: error instanceof Error ? error.message : 'Registration failed' })
+      return false
+    }
+  },
+
+  logout: () => {
+    clearSession()
+    set({
+      screen: 'welcome',
+      token: null,
+      refreshToken: null,
+      user: null,
+      authStatus: 'idle',
+      authError: null,
+      balance: 500,
+      profiles: fallbackProfiles,
+      conversations: fallbackConversations,
+      messages: initialMessages,
+      currentChat: fallbackProfiles[0]?.name ?? '',
+      chatSessions: {},
+    })
+  },
+
+  setAuthMode: (authMode) => set({ authMode, authError: null }),
+
+  loadPersonas: async () => {
+    if (!get().token) return
+    set({ profileStatus: 'loading', profileError: null })
+    try {
+      const personas = await api.personas()
+      const profiles = personas.map(mapPersona)
+      set(s => ({
+        profiles: profiles.length ? profiles : fallbackProfiles,
+        currentChat: profiles[0]?.name ?? s.currentChat,
+        conversations: buildConversations(profiles.length ? profiles : fallbackProfiles, s.messages),
+        profileStatus: 'ready',
+      }))
+    } catch (error) {
+      set({
+        profileStatus: 'error',
+        profileError: error instanceof Error ? error.message : 'Could not load personas',
+        profiles: fallbackProfiles,
+        conversations: fallbackConversations,
+      })
+    }
+  },
+
+  loadBalance: async () => {
+    if (!get().token) return
+    try {
+      const credits = await api.credits()
+      set({ balance: credits.balance })
+    } catch {
+      // Keep the last known balance. Store/game actions can still run locally.
+    }
+  },
+
+  loadChat: async (name) => {
+    const { token, profiles } = get()
+    const profile = profiles.find(p => p.name === name)
+    if (!token || !profile?.publicId) return
+    if ((get().messages[name] ?? []).length > 0 && get().chatSessions[name]) return
+
+    try {
+      const sessions = await api.chatSessions(profile.publicId)
+      const latest = sessions.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())[0]
+      if (!latest) return
+      const detail = await api.chatSession(profile.publicId, latest.session_id)
+      const messages = detail.messages.map((message, index): Message => ({
+        id: `${latest.session_id}-${index}`,
+        from: message.role === 'user' ? 'me' : 'her',
+        text: message.content,
+        time: formatMessageTime(message.created_at),
+      }))
+      set(s => ({
+        chatSessions: { ...s.chatSessions, [name]: latest.session_id },
+        messages: { ...s.messages, [name]: messages },
+        conversations: buildConversations(s.profiles, { ...s.messages, [name]: messages }),
+      }))
+    } catch {
+      // Historical chat is optional; a fresh send will create a new session.
+    }
   },
 }))

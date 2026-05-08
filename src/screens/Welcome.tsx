@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Shield, Zap } from 'lucide-react'
+import { useState } from 'react'
+import toast from 'react-hot-toast'
 import OrbBackground from '../components/ui/OrbBackground'
 import { useStore } from '../store/useStore'
 
@@ -18,7 +20,28 @@ const features = [
 ]
 
 export default function Welcome() {
-  const setScreen = useStore(s => s.setScreen)
+  const { setScreen, login, register, authStatus, authError, authMode, setAuthMode, token, user } = useStore()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+
+  const isLoading = authStatus === 'loading'
+  const isRegister = authMode === 'register'
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!email.trim() || !password.trim()) return
+
+    const ok = isRegister
+      ? await register({ email: email.trim(), password, firstName: firstName.trim() || 'Velvet', lastName: lastName.trim() || 'User' })
+      : await login(email.trim(), password)
+
+    if (ok) {
+      toast.success(isRegister ? 'Account created' : 'Logged in')
+      setScreen('discover')
+    }
+  }
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-bg-deep">
@@ -117,31 +140,103 @@ export default function Welcome() {
           ))}
         </motion.div>
 
-        {/* CTA */}
-        <motion.div
-          className="flex w-full flex-col gap-3 sm:flex-row"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65 }}
-        >
-          <motion.button
-            className="btn-primary flex flex-1 items-center justify-center gap-2 py-4 text-base"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setScreen('discover')}
+        {token ? (
+          <motion.div
+            className="flex w-full flex-col gap-3 sm:flex-row"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.65 }}
           >
-            Начать знакомство
-            <ArrowRight size={18} />
-          </motion.button>
-          <motion.button
-            className="btn-ghost flex flex-1 items-center justify-center py-4 text-sm"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setScreen('swipe')}
+            <motion.button
+              className="btn-primary flex flex-1 items-center justify-center gap-2 py-4 text-base"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setScreen('discover')}
+            >
+              {user ? `${user.first_name}, войти` : 'Войти в Velvet'}
+              <ArrowRight size={18} />
+            </motion.button>
+            <motion.button
+              className="btn-ghost flex flex-1 items-center justify-center py-4 text-sm"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setScreen('swipe')}
+            >
+              Смотреть анкеты
+            </motion.button>
+          </motion.div>
+        ) : (
+          <motion.form
+            onSubmit={handleSubmit}
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left backdrop-blur-xl"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.65 }}
           >
-            Смотреть анкеты
-          </motion.button>
-        </motion.div>
+            <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-white/[0.04] p-1">
+              {(['login', 'register'] as const).map(mode => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setAuthMode(mode)}
+                  className="rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                  style={authMode === mode ? { background: 'rgba(255,77,141,0.16)', color: '#FF4D8D' } : { color: '#9B93B8' }}
+                >
+                  {mode === 'login' ? 'Вход' : 'Регистрация'}
+                </button>
+              ))}
+            </div>
+
+            {isRegister && (
+              <div className="mb-2 grid grid-cols-2 gap-2">
+                <input
+                  value={firstName}
+                  onChange={e => setFirstName(e.target.value)}
+                  placeholder="Имя"
+                  className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+                />
+                <input
+                  value={lastName}
+                  onChange={e => setLastName(e.target.value)}
+                  placeholder="Фамилия"
+                  className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+                />
+              </div>
+            )}
+
+            <div className="grid gap-2">
+              <input
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                type="email"
+                placeholder="Email"
+                autoComplete="email"
+                className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+              />
+              <input
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                type="password"
+                placeholder="Пароль"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+              />
+            </div>
+
+            {authError && <div className="mt-2 text-xs text-primary">{authError}</div>}
+
+            <motion.button
+              type="submit"
+              disabled={isLoading || !email.trim() || !password.trim()}
+              className="btn-primary mt-3 flex w-full items-center justify-center gap-2 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+              whileHover={{ scale: isLoading ? 1 : 1.02 }}
+              whileTap={{ scale: isLoading ? 1 : 0.98 }}
+            >
+              {isLoading ? 'Подключение...' : isRegister ? 'Создать аккаунт' : 'Войти и продолжить'}
+              <ArrowRight size={16} />
+            </motion.button>
+          </motion.form>
+        )}
 
         <motion.p
           className="mt-5 text-xs text-text-muted"

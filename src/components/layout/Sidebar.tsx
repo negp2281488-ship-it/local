@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Compass, MessageCircle, Shuffle, ShoppingBag, Sparkles } from 'lucide-react'
+import { Compass, LogOut, MessageCircle, Shuffle, ShoppingBag, Sparkles } from 'lucide-react'
 import { useStore, Screen } from '../../store/useStore'
 
 const navItems: { screen: Screen; icon: React.ReactNode; label: string }[] = [
@@ -11,7 +11,7 @@ const navItems: { screen: Screen; icon: React.ReactNode; label: string }[] = [
 ]
 
 export default function Sidebar() {
-  const { screen, setScreen, balance } = useStore()
+  const { screen, setScreen, balance, token, logout } = useStore()
 
   return (
     <div className="relative z-10 flex h-full w-[68px] flex-shrink-0 flex-col items-center py-5 glass border-r border-white/5">
@@ -71,6 +71,21 @@ export default function Sidebar() {
         <span className="text-base">🪙</span>
         <span className="text-[10px] font-bold text-gold">{balance}</span>
       </motion.div>
+
+      {token && (
+        <motion.button
+          className="group relative mt-2 flex h-10 w-10 items-center justify-center rounded-2xl text-text-muted transition-colors"
+          style={{ background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.06)' }}
+          whileHover={{ scale: 1.06, color: '#EDE9F5' }}
+          whileTap={{ scale: 0.94 }}
+          onClick={logout}
+        >
+          <LogOut size={16} />
+          <div className="pointer-events-none absolute left-full ml-2 z-50 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium glass-card opacity-0 group-hover:opacity-100 transition-opacity">
+            Выйти
+          </div>
+        </motion.button>
+      )}
     </div>
   )
 }

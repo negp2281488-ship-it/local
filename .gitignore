@@ -45,6 +45,8 @@ build
 .parcel-cache
 .eslintcache
 .vite
+.playwright-mcp
+velvet-*-smoke.png
 
 # Coverage
 coverage

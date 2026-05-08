@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 import { motion, useMotionValue, useTransform, animate, AnimatePresence } from 'framer-motion'
 import { X, Heart, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { profiles, Profile } from '../data'
+import { Profile } from '../data'
 import { useStore } from '../store/useStore'
 
 const toastStyle = {
@@ -13,10 +13,10 @@ const toastStyle = {
 type CardProfile = Profile & { key: number }
 
 export default function Swipe() {
+  const { openProfileOverlay, likeProfile, profiles } = useStore()
   const [deck, setDeck] = useState<CardProfile[]>(
     [...profiles].reverse().map((p, i) => ({ ...p, key: i }))
   )
-  const { openProfileOverlay, likeProfile } = useStore()
 
   const removeTop = useCallback((dir: 'left' | 'right') => {
     setDeck(prev => {

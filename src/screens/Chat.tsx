@@ -2,13 +2,12 @@ import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Phone, Video, MoreVertical, ChevronLeft, Star } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { profiles, conversations } from '../data'
 import { clsx } from 'clsx'
 
 const quickReplies = ['Привет! 👋', 'Как дела? 😊', 'Ты красивая 🌸', 'Расскажи о себе']
 
 export default function Chat() {
-  const { currentChat, messages, sendMessage, setCurrentChat, openProfileOverlay } = useStore()
+  const { currentChat, messages, sendMessage, setCurrentChat, openProfileOverlay, profiles, conversations, sendingChats } = useStore()
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
   const [showQuick, setShowQuick] = useState(true)
@@ -17,37 +16,38 @@ export default function Chat() {
 
   const profile = profiles.find(p => p.name === currentChat)
   const msgs = messages[currentChat] ?? []
+  const isTyping = typing || sendingChats.includes(currentChat)
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [msgs, typing])
+  }, [msgs, isTyping])
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const text = input.trim()
     if (!text) return
     setInput('')
     setShowQuick(false)
-    sendMessage(text)
     setTyping(true)
-    setTimeout(() => setTyping(false), 2600)
+    await sendMessage(text)
+    setTyping(false)
   }
 
   const handleKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() }
   }
 
-  const handleQuick = (text: string) => {
+  const handleQuick = async (text: string) => {
     setInput('')
     setShowQuick(false)
-    sendMessage(text)
     setTyping(true)
-    setTimeout(() => setTyping(false), 2600)
+    await sendMessage(text)
+    setTyping(false)
   }
 
   return (
     <div className="flex h-full overflow-hidden">
       {/* Conversations sidebar */}
-      <div className="w-72 flex-shrink-0 flex flex-col border-r border-white/5 glass">
+      <div className="hidden w-72 flex-shrink-0 flex-col border-r border-white/5 glass md:flex">
         <div className="px-5 pt-5 pb-4 flex-shrink-0">
           <h2 className="font-serif text-2xl font-light text-gradient-white mb-4">Чаты</h2>
           <div className="flex gap-2">
@@ -77,8 +77,7 @@ export default function Chat() {
                   <div className="h-12 w-12 rounded-2xl overflow-hidden border-2"
                     style={{
                       borderColor: active ? '#FF4D8D' : 'transparent',
-                      backgroundImage: p?.photo ? `url(${p.photo})` : undefined,
-                      background: p?.photo ? undefined : p?.grad,
+                      backgroundImage: p?.photo ? `url(${p.photo})` : p?.grad,
                       backgroundSize: 'cover', backgroundPosition: 'center top',
                     }}>
                     {!p?.photo && <span className="flex h-full items-center justify-center text-xl">{c.emoji}</span>}
@@ -114,8 +113,7 @@ export default function Chat() {
           >
             <div style={{
               width: '100%', height: '100%',
-              backgroundImage: profile?.photo ? `url(${profile.photo})` : undefined,
-              background: profile?.photo ? undefined : profile?.grad,
+              backgroundImage: profile?.photo ? `url(${profile.photo})` : profile?.grad,
               backgroundSize: 'cover', backgroundPosition: 'center top',
             }} />
             {profile?.online && (
@@ -165,8 +163,7 @@ export default function Chat() {
                 {m.from === 'her' && (
                   <div className="flex-shrink-0 h-8 w-8 rounded-xl overflow-hidden mb-0.5"
                     style={{
-                      backgroundImage: profile?.photo ? `url(${profile.photo})` : undefined,
-                      background: profile?.photo ? undefined : profile?.grad,
+                      backgroundImage: profile?.photo ? `url(${profile.photo})` : profile?.grad,
                       backgroundSize: 'cover', backgroundPosition: 'center top',
                     }}>
                     {!profile?.photo && <span className="flex h-full items-center justify-center text-sm">{profile?.emoji}</span>}
@@ -190,15 +187,14 @@ export default function Chat() {
 
           {/* Typing */}
           <AnimatePresence>
-            {typing && (
+            {isTyping && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
                 className="flex items-end gap-3"
               >
                 <div className="flex-shrink-0 h-8 w-8 rounded-xl overflow-hidden"
                   style={{
-                    backgroundImage: profile?.photo ? `url(${profile.photo})` : undefined,
-                    background: profile?.photo ? undefined : profile?.grad,
+                    backgroundImage: profile?.photo ? `url(${profile.photo})` : profile?.grad,
                     backgroundSize: 'cover', backgroundPosition: 'center top',
                   }} />
                 <div className="rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-1.5"

@@ -8,6 +8,7 @@ export interface Pack {
 }
 
 export interface Profile {
+  publicId?: string
   name: string
   age: number
   city: string
