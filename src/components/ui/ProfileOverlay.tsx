@@ -9,11 +9,17 @@ const toastStyle = {
 }
 
 export default function ProfileOverlay() {
-  const { profileOverlay, closeProfileOverlay, buyPack, purchasedPacks, balance, setScreen, setCurrentChat, profiles } = useStore()
+  const { profileOverlay, closeProfileOverlay, buyPack, purchasedPacks, balance, setScreen, setCurrentChat, profiles, token, openAuth } = useStore()
   const profile = profiles.find(p => p.name === profileOverlay)
 
   const handleChat = () => {
     if (!profile) return
+    if (!token) {
+      closeProfileOverlay()
+      openAuth('login')
+      setScreen('welcome')
+      return
+    }
     setCurrentChat(profile.name)
     setScreen('chat')
     closeProfileOverlay()
@@ -21,6 +27,12 @@ export default function ProfileOverlay() {
 
   const handleBuyPack = (packId: number, price: number) => {
     if (!profile) return
+    if (!token) {
+      closeProfileOverlay()
+      openAuth('login')
+      setScreen('welcome')
+      return
+    }
     if (balance < price) { toast.error('Недостаточно монет 🪙', { style: toastStyle }); return }
     const ok = buyPack(profile.name, packId, price)
     if (ok) toast.success('Пак куплен!', { style: toastStyle })

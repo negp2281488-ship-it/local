@@ -5,6 +5,7 @@ import { Conversation, Message, Profile, autoReplies, conversations as fallbackC
 export type Screen = 'welcome' | 'discover' | 'chat' | 'swipe' | 'store' | 'roulette'
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 type AuthMode = 'login' | 'register'
+const protectedScreens: Screen[] = ['chat', 'swipe', 'store', 'roulette']
 
 interface StoreState {
   screen: Screen
@@ -25,6 +26,7 @@ interface StoreState {
   authStatus: LoadStatus
   authError: string | null
   authMode: AuthMode
+  authPanelOpen: boolean
   token: string | null
   refreshToken: string | null
   user: UserResponse | null
@@ -47,6 +49,8 @@ interface StoreState {
   register: (payload: { email: string; password: string; firstName: string; lastName: string }) => Promise<boolean>
   logout: () => void
   setAuthMode: (mode: AuthMode) => void
+  openAuth: (mode?: AuthMode) => void
+  closeAuth: () => void
   loadPersonas: () => Promise<void>
   loadBalance: () => Promise<void>
   loadChat: (name: string) => Promise<void>
@@ -85,6 +89,14 @@ function formatMessageTime(value?: string) {
 function stableNumber(value: string, min: number, max: number) {
   const sum = Array.from(value).reduce((acc, char) => acc + char.charCodeAt(0), 0)
   return min + (sum % (max - min + 1))
+}
+
+function friendlyAuthError(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : fallback
+  if (/already exists/i.test(message)) return 'Этот email уже зарегистрирован. Войдите или используйте другой email.'
+  if (/invalid/i.test(message) && /token/i.test(message)) return 'Сессия регистрации не подтвердилась. Попробуйте войти с этим email.'
+  if (/unauthorized|incorrect|invalid|wrong/i.test(message)) return 'Неверный email или пароль.'
+  return message
 }
 
 function mapPersona(persona: PersonaListItem, index: number): Profile {
@@ -147,13 +159,20 @@ export const useStore = create<StoreState>((set, get) => ({
   authStatus: stored.token ? 'loading' : 'idle',
   authError: null,
   authMode: 'login',
+  authPanelOpen: false,
   token: stored.token,
   refreshToken: stored.refresh,
   user: null,
   chatSessions: {},
   sendingChats: [],
 
-  setScreen: (screen) => set({ screen }),
+  setScreen: (screen) => {
+    if (!get().token && protectedScreens.includes(screen)) {
+      set({ screen: 'welcome', authPanelOpen: true, authMode: 'login', authError: null })
+      return
+    }
+    set({ screen })
+  },
 
   addBalance: (n) => set(s => ({ balance: s.balance + n })),
 
@@ -287,7 +306,7 @@ export const useStore = create<StoreState>((set, get) => ({
         refreshToken: null,
         user: null,
         authStatus: 'error',
-        authError: error instanceof Error ? error.message : 'Session expired',
+        authError: friendlyAuthError(error, 'Session expired'),
         balance: 500,
         profiles: fallbackProfiles,
         conversations: fallbackConversations,
@@ -301,12 +320,12 @@ export const useStore = create<StoreState>((set, get) => ({
       const session = await api.login(email, password)
       saveSession(session)
       const user = await api.me()
-      set({ token: session.token, refreshToken: session.refresh, user, authStatus: 'ready', authError: null })
+      set({ token: session.token, refreshToken: session.refresh, user, authStatus: 'ready', authError: null, authPanelOpen: false })
       await get().loadPersonas()
       await get().loadBalance()
       return true
     } catch (error) {
-      set({ authStatus: 'error', authError: error instanceof Error ? error.message : 'Login failed' })
+      set({ authStatus: 'error', authError: friendlyAuthError(error, 'Login failed'), authPanelOpen: true })
       return false
     }
   },
@@ -316,13 +335,36 @@ export const useStore = create<StoreState>((set, get) => ({
     try {
       const session = await api.register({ email, password, first_name: firstName, last_name: lastName })
       saveSession(session)
-      const user = await api.me()
-      set({ token: session.token, refreshToken: session.refresh, user, authStatus: 'ready', authError: null })
+      let user: UserResponse
+      try {
+        user = await api.me()
+      } catch {
+        try {
+          const loginSession = await api.login(email, password)
+          saveSession(loginSession)
+          user = await api.me()
+          set({ token: loginSession.token, refreshToken: loginSession.refresh })
+        } catch {
+          clearSession()
+          set({
+            token: null,
+            refreshToken: null,
+            user: null,
+            authStatus: 'error',
+            authMode: 'login',
+            authPanelOpen: true,
+            authError: 'Аккаунт создан. Если вход не выполнен автоматически, подтвердите email или войдите с этим паролем.',
+          })
+          return false
+        }
+      }
+      const storedSession = getStoredSession()
+      set({ token: storedSession.token, refreshToken: storedSession.refresh, user, authStatus: 'ready', authError: null, authPanelOpen: false })
       await get().loadPersonas()
       await get().loadBalance()
       return true
     } catch (error) {
-      set({ authStatus: 'error', authError: error instanceof Error ? error.message : 'Registration failed' })
+      set({ authStatus: 'error', authError: friendlyAuthError(error, 'Registration failed'), authPanelOpen: true })
       return false
     }
   },
@@ -336,6 +378,7 @@ export const useStore = create<StoreState>((set, get) => ({
       user: null,
       authStatus: 'idle',
       authError: null,
+      authPanelOpen: false,
       balance: 500,
       profiles: fallbackProfiles,
       conversations: fallbackConversations,
@@ -346,6 +389,8 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   setAuthMode: (authMode) => set({ authMode, authError: null }),
+  openAuth: (mode = 'login') => set({ authPanelOpen: true, authMode: mode, authError: null }),
+  closeAuth: () => set({ authPanelOpen: false, authError: null }),
 
   loadPersonas: async () => {
     if (!get().token) return

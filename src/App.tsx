@@ -34,20 +34,7 @@ export default function App() {
       <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
       <ProfileOverlay />
 
-      {/* Sidebar (hidden on welcome) */}
-      <AnimatePresence>
-        {screen !== 'welcome' && (
-          <motion.div
-            initial={{ x: -80, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -80, opacity: 0 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="h-full"
-          >
-            <Sidebar />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {screen !== 'welcome' && <Sidebar />}
 
       {/* Main content */}
       <div className="relative flex-1 min-w-0 h-full overflow-hidden">
