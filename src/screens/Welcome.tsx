@@ -1,22 +1,28 @@
-import { motion } from 'framer-motion'
-import { ArrowRight, Shield, X, Zap } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowRight, Shield, Lock, MessageCircle, Camera, Video, Radio, Mail, Star, X, Menu, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import OrbBackground from '../components/ui/OrbBackground'
 import { useStore } from '../store/useStore'
-
-const floatCards = [
-  { w: 140, h: 190, top: '6%', left: '3%', delay: 0, grad: 'linear-gradient(160deg,#2e0f1a,#5a1040)', emoji: '🌸', blur: false },
-  { w: 120, h: 165, top: '50%', left: '6%', delay: 1.2, grad: 'linear-gradient(160deg,#0f1a2e,#102050)', emoji: '✨', blur: true },
-  { w: 110, h: 150, top: '78%', left: '15%', delay: 0.4, grad: 'linear-gradient(160deg,#2e1f0f,#503010)', emoji: '💫', blur: false },
-  { w: 140, h: 190, top: '5%', right: '3%', delay: 0.7, grad: 'linear-gradient(160deg,#0f2e1a,#105025)', emoji: '🌺', blur: false },
-  { w: 120, h: 165, top: '48%', right: '5%', delay: 1.8, grad: 'linear-gradient(160deg,#1a0f2e,#301060)', emoji: '🦋', blur: true },
-  { w: 105, h: 145, top: '76%', right: '13%', delay: 0.2, grad: 'linear-gradient(160deg,#2e1a0f,#602010)', emoji: '🌙', blur: false },
-]
+import { profiles } from '../data'
 
 const features = [
-  { icon: <Zap size={14} />, text: 'Живые AI-девушки' },
-  { icon: <Shield size={14} />, text: 'Полная конфиденциальность' },
+  { icon: Lock, title: 'Эксклюзивный контент', desc: 'Приватные фото и видео' },
+  { icon: MessageCircle, title: 'Прямое общение', desc: 'Личные сообщения с авторами' },
+  { icon: Shield, title: 'Безопасные платежи', desc: 'Защита по стандартам PCI DSS' },
+  { icon: Lock, title: 'Анонимность', desc: 'Полная защита данных' },
+]
+
+const contentFormats = [
+  { icon: Camera, label: 'Фото' },
+  { icon: Video, label: 'Видео' },
+  { icon: Radio, label: 'Stories' },
+  { icon: Radio, label: 'Стримы' },
+  { icon: Mail, label: 'Личные сообщения' },
+]
+
+const testimonials = [
+  { name: 'Кирилл', rating: 5, text: 'Лучший способ поддержать любимых авторов и получить уникальный контент.' },
+  { name: 'Мария', rating: 5, text: 'Чувствую себя частью закрытого комьюнити. Атмосфера и контент на высоте!' },
 ]
 
 export default function Welcome() {
@@ -38,6 +44,7 @@ export default function Welcome() {
   const [password, setPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const isLoading = authStatus === 'loading'
   const isRegister = authMode === 'register'
@@ -56,252 +63,481 @@ export default function Welcome() {
     }
   }
 
+  const popularCreators = profiles.slice(0, 4)
+
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-bg-deep">
-      <OrbBackground />
-
-      {floatCards.map((card, index) => (
-        <motion.div
-          key={index}
-          className="absolute overflow-hidden rounded-2xl border border-white/5"
-          style={{
-            width: card.w,
-            height: card.h,
-            top: card.top,
-            left: card.left,
-            right: card.right,
-            background: card.grad,
-          }}
-          animate={{ y: [0, -14, 0] }}
-          transition={{ duration: 8 + index, repeat: Infinity, ease: 'easeInOut', delay: card.delay }}
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 0.22 }}
-        >
-          {card.blur && (
-            <div className="absolute inset-0" style={{ backdropFilter: 'blur(8px)', background: 'rgba(7,6,13,0.3)' }} />
-          )}
-          <div className="absolute inset-0 flex items-center justify-center text-4xl opacity-70">
-            {card.blur ? '🔒' : card.emoji}
-          </div>
-        </motion.div>
-      ))}
-
-      <motion.div
-        className="relative z-10 flex w-full max-w-[460px] flex-col items-center px-6 text-center"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <motion.div
-          className="mb-5 flex items-center gap-3"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.7 }}
-        >
-          <div
-            className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-2xl"
-            style={{ boxShadow: '0 0 28px rgba(185,79,255,0.35), 0 0 60px rgba(255,77,141,0.12)' }}
-          >
-            <img src="/logo.png" alt="Velvet" className="h-full w-full object-cover object-top" />
-          </div>
-          <span className="font-serif text-3xl font-semibold tracking-widest text-gradient-white">Velvet</span>
-        </motion.div>
-
-        <motion.div
-          className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 px-4 py-1.5"
-          style={{ background: 'rgba(255,77,141,0.08)' }}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-        >
-          <span className="inline-block h-2 w-2 rounded-full bg-green animate-pulse" />
-          <span className="text-xs font-medium text-primary">847 онлайн прямо сейчас</span>
-        </motion.div>
-
-        <motion.h1
-          className="mb-3 font-serif text-5xl font-light leading-tight"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.8 }}
-        >
-          <span className="text-gradient-white">Живые</span>
-          <br />
-          <span className="text-gradient-pink italic">знакомства</span>
-        </motion.h1>
-
-        <motion.p
-          className="mb-8 max-w-xs text-base leading-relaxed text-text-secondary"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.45 }}
-        >
-          Общайся с живыми AI-девушками. Эксклюзивный контент, приватные чаты и незабываемые впечатления.
-        </motion.p>
-
-        <motion.div
-          className="mb-8 flex gap-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.55 }}
-        >
-          {features.map((feature, index) => (
-            <div key={index} className="flex items-center gap-1.5 text-xs text-text-secondary">
-              <span className="text-primary">{feature.icon}</span>
-              {feature.text}
+    <div className="min-h-full bg-bg-cream">
+      {/* Mobile Header */}
+      <header className="sticky top-0 z-50 glass-strong">
+        <div className="flex items-center justify-between h-14 px-4 max-w-6xl mx-auto">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl overflow-hidden shadow-soft">
+              <img src="/logo.png" alt="Velvet" className="w-full h-full object-cover" />
             </div>
-          ))}
-        </motion.div>
-
-        {token ? (
-          <motion.div
-            className="flex w-full flex-col gap-3 sm:flex-row"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65 }}
-          >
-            <motion.button
-              className="btn-primary flex flex-1 items-center justify-center gap-2 py-4 text-base"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setScreen('discover')}
-            >
-              {user ? `${user.first_name}, войти` : 'Войти в Velvet'}
-              <ArrowRight size={18} />
-            </motion.button>
-            <motion.button
-              className="btn-ghost flex flex-1 items-center justify-center py-4 text-sm"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setScreen('swipe')}
-            >
-              Смотреть анкеты
-            </motion.button>
-          </motion.div>
-        ) : !authPanelOpen ? (
-          <motion.div
-            className="flex w-full flex-col gap-3"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65 }}
-          >
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <motion.button
-                className="btn-primary flex flex-1 items-center justify-center gap-2 py-4 text-base"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+            <span className="font-serif text-xl font-semibold text-text-primary tracking-wide">Velvet</span>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {token ? (
+              <button
                 onClick={() => setScreen('discover')}
-              >
-                Смотреть анкеты
-                <ArrowRight size={18} />
-              </motion.button>
-              <motion.button
-                className="btn-ghost flex flex-1 items-center justify-center py-4 text-sm"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => openAuth('login')}
+                className="btn-primary py-2 px-4 text-sm"
               >
                 Войти
-              </motion.button>
-            </div>
-            <button
-              type="button"
-              onClick={() => openAuth('register')}
-              className="text-xs font-semibold text-primary/90 transition-colors hover:text-primary"
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => openAuth('login')}
+                  className="text-sm font-medium text-text-secondary hover:text-primary transition-colors"
+                >
+                  Войти
+                </button>
+                <button
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-bg-elevated transition-colors md:hidden"
+                >
+                  <Menu size={20} className="text-text-secondary" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/20 z-50"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="fixed right-0 top-0 bottom-0 w-72 bg-bg-surface shadow-soft-lg z-50 p-6"
             >
-              Создать новый аккаунт
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-xl hover:bg-bg-elevated"
+              >
+                <X size={20} />
+              </button>
+              <div className="mt-12 space-y-4">
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    openAuth('login')
+                  }}
+                  className="w-full btn-primary py-3"
+                >
+                  Войти
+                </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    openAuth('register')
+                  }}
+                  className="w-full btn-outline py-3"
+                >
+                  Регистрация
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Hero Section */}
+      <section className="relative px-4 py-12 md:py-20">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
+            {/* Hero Image */}
+            <motion.div
+              className="relative w-full max-w-sm lg:max-w-md order-1 lg:order-2"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6 }}
+            >
+              <div className="relative aspect-[3/4] rounded-3xl overflow-hidden shadow-soft-lg">
+                <img
+                  src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=600&h=800&fit=crop&crop=faces,top"
+                  alt="Premium content"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                
+                {/* Floating badges */}
+                <motion.div
+                  className="absolute bottom-4 left-4 right-4 glass-card rounded-2xl p-3"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="story-ring">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-bg-surface">
+                        <img src={profiles[0].photo} alt="" className="w-full h-full object-cover" />
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-text-primary truncate">{profiles[0].name}</p>
+                      <p className="text-xs text-text-muted">Новый пост</p>
+                    </div>
+                    <span className="tag-premium text-[10px]">VIP</span>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* Decorative elements */}
+              <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-gradient-to-br from-primary/20 to-gold/20 blur-2xl" />
+              <div className="absolute -bottom-4 -left-4 w-32 h-32 rounded-full bg-gradient-to-br from-gold/15 to-primary/15 blur-2xl" />
+            </motion.div>
+
+            {/* Hero Content */}
+            <div className="flex-1 text-center lg:text-left order-2 lg:order-1">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                {/* Status badge */}
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bg-surface border border-black/5 shadow-soft mb-6">
+                  <span className="w-2 h-2 rounded-full bg-online animate-pulse" />
+                  <span className="text-xs font-medium text-text-secondary">847 авторов онлайн</span>
+                </div>
+
+                <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-light text-text-primary leading-tight mb-4">
+                  Премиум-подписки<br />
+                  <span className="text-gradient-gold italic">на эксклюзивный контент</span>
+                </h1>
+
+                <p className="text-base md:text-lg text-text-secondary max-w-md mx-auto lg:mx-0 mb-8 leading-relaxed">
+                  Ваши любимые авторы. Ближе, чем когда-либо. Приватные фото, видео и общение.
+                </p>
+
+                {/* CTA Buttons */}
+                <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-8">
+                  <motion.button
+                    onClick={() => token ? setScreen('discover') : openAuth('register')}
+                    className="btn-primary flex items-center justify-center gap-2 py-4 px-8 text-base"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    Смотреть контент
+                    <ArrowRight size={18} />
+                  </motion.button>
+                </div>
+
+                {/* Trust badges */}
+                <div className="flex items-center gap-6 justify-center lg:justify-start text-xs text-text-muted">
+                  <span className="flex items-center gap-1.5">
+                    <Lock size={14} className="text-primary" />
+                    Эксклюзивно
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Shield size={14} className="text-primary" />
+                    Безопасно
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Lock size={14} className="text-primary" />
+                    Конфиденциально
+                  </span>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Popular Creators */}
+      <section className="px-4 py-12 bg-bg-surface">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl font-medium text-text-primary">Популярные авторы</h2>
+            <button 
+              onClick={() => setScreen('discover')}
+              className="text-sm font-medium text-primary flex items-center gap-1 hover:gap-2 transition-all"
+            >
+              Смотреть всех
+              <ChevronRight size={16} />
             </button>
-          </motion.div>
-        ) : (
-          <motion.form
-            onSubmit={handleSubmit}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.035] p-3 text-left backdrop-blur-xl"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65 }}
-          >
-            <div className="mb-3 flex items-center gap-2">
-              <div className="grid flex-1 grid-cols-2 gap-2 rounded-xl bg-white/[0.04] p-1">
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {popularCreators.map((creator, index) => (
+              <motion.button
+                key={creator.name}
+                onClick={() => {
+                  if (token) {
+                    useStore.getState().openProfileOverlay(creator.name)
+                  } else {
+                    openAuth('login')
+                  }
+                }}
+                className="group relative aspect-[3/4] rounded-3xl overflow-hidden shadow-soft hover:shadow-soft-lg transition-all"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ y: -4 }}
+              >
+                <img
+                  src={creator.photo}
+                  alt={creator.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-white font-medium text-sm">{creator.name}</span>
+                    {creator.premium && (
+                      <span className="w-4 h-4 rounded-full bg-primary flex items-center justify-center">
+                        <Star size={10} className="text-white fill-white" />
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-white/70 text-xs">@{creator.name.toLowerCase()}</p>
+                </div>
+
+                {creator.online && (
+                  <div className="absolute top-3 right-3">
+                    <span className="online-dot" />
+                  </div>
+                )}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us */}
+      <section className="px-4 py-12">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="font-serif text-2xl font-medium text-text-primary text-center mb-8">
+            Почему выбирают нас
+          </h2>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {features.map((feature, index) => (
+              <motion.div
+                key={feature.title}
+                className="card-premium p-5 text-center"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <div className="w-12 h-12 rounded-2xl bg-bg-elevated flex items-center justify-center mx-auto mb-3">
+                  <feature.icon size={22} className="text-primary" />
+                </div>
+                <h3 className="text-sm font-semibold text-text-primary mb-1">{feature.title}</h3>
+                <p className="text-xs text-text-muted">{feature.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Content Formats */}
+      <section className="px-4 py-12 bg-bg-surface">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="font-serif text-2xl font-medium text-text-primary text-center mb-8">
+            Форматы контента
+          </h2>
+
+          <div className="flex flex-wrap justify-center gap-4">
+            {contentFormats.map((format, index) => (
+              <motion.div
+                key={format.label}
+                className="flex flex-col items-center gap-2"
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <div className="w-16 h-16 rounded-full bg-bg-elevated border border-black/5 flex items-center justify-center">
+                  <format.icon size={24} className="text-primary" />
+                </div>
+                <span className="text-xs text-text-secondary">{format.label}</span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="px-4 py-12">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl font-medium text-text-primary">Отзывы подписчиков</h2>
+            <button className="text-sm font-medium text-primary">Смотреть все</button>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            {testimonials.map((testimonial, index) => (
+              <motion.div
+                key={testimonial.name}
+                className="card-premium p-5"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <p className="text-sm text-text-secondary mb-4 leading-relaxed">
+                  {`"${testimonial.text}"`}
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-bg-elevated flex items-center justify-center">
+                    <span className="text-sm font-medium text-text-primary">{testimonial.name[0]}</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-text-primary">{testimonial.name}</p>
+                    <div className="flex gap-0.5">
+                      {Array.from({ length: testimonial.rating }).map((_, i) => (
+                        <Star key={i} size={12} className="text-gold fill-gold" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 18+ Footer */}
+      <footer className="px-4 py-8 bg-bg-elevated border-t border-black/5">
+        <div className="max-w-6xl mx-auto text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bg-surface border border-black/5 mb-4">
+            <span className="text-lg font-bold text-primary">18+</span>
+            <span className="text-sm text-text-secondary">Только для совершеннолетних</span>
+          </div>
+          <p className="text-xs text-text-muted max-w-md mx-auto">
+            Мы строго соблюдаем приватность и не разглашаем ваши данные. Безопасность платежей гарантирована.
+          </p>
+        </div>
+      </footer>
+
+      {/* Auth Modal */}
+      <AnimatePresence>
+        {authPanelOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50"
+              onClick={closeAuth}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="fixed left-4 right-4 top-1/2 -translate-y-1/2 max-w-md mx-auto bg-bg-surface rounded-3xl shadow-soft-lg z-50 p-6"
+            >
+              <button
+                onClick={closeAuth}
+                className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-xl hover:bg-bg-elevated transition-colors"
+              >
+                <X size={20} className="text-text-muted" />
+              </button>
+
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-soft mx-auto mb-4">
+                  <img src="/logo.png" alt="Velvet" className="w-full h-full object-cover" />
+                </div>
+                <h2 className="font-serif text-2xl font-medium text-text-primary">
+                  {isRegister ? 'Создать аккаунт' : 'Вход в Velvet'}
+                </h2>
+                <p className="text-sm text-text-muted mt-1">
+                  {isRegister ? 'Присоединяйтесь к сообществу' : 'Рады видеть вас снова'}
+                </p>
+              </div>
+
+              {/* Auth tabs */}
+              <div className="flex gap-2 p-1 bg-bg-elevated rounded-xl mb-6">
                 {(['login', 'register'] as const).map(mode => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => setAuthMode(mode)}
-                    className="rounded-lg px-3 py-2 text-xs font-semibold transition-all"
-                    style={authMode === mode ? { background: 'rgba(255,77,141,0.16)', color: '#FF4D8D' } : { color: '#9B93B8' }}
+                    className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                      authMode === mode
+                        ? 'bg-bg-surface text-primary shadow-soft'
+                        : 'text-text-muted hover:text-text-secondary'
+                    }`}
                   >
                     {mode === 'login' ? 'Вход' : 'Регистрация'}
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={closeAuth}
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-text-muted transition-colors hover:text-white"
-              >
-                <X size={15} />
-              </button>
-            </div>
 
-            {isRegister && (
-              <div className="mb-2 grid grid-cols-2 gap-2">
+              <form onSubmit={handleSubmit} className="space-y-3">
+                {isRegister && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      value={firstName}
+                      onChange={e => setFirstName(e.target.value)}
+                      placeholder="Имя"
+                      className="input-field"
+                    />
+                    <input
+                      value={lastName}
+                      onChange={e => setLastName(e.target.value)}
+                      placeholder="Фамилия"
+                      className="input-field"
+                    />
+                  </div>
+                )}
+
                 <input
-                  value={firstName}
-                  onChange={e => setFirstName(e.target.value)}
-                  placeholder="Имя"
-                  className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  type="email"
+                  placeholder="Email"
+                  autoComplete="email"
+                  className="input-field"
                 />
                 <input
-                  value={lastName}
-                  onChange={e => setLastName(e.target.value)}
-                  placeholder="Фамилия"
-                  className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  type="password"
+                  placeholder="Пароль"
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  className="input-field"
                 />
-              </div>
-            )}
 
-            <div className="grid gap-2">
-              <input
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                type="email"
-                placeholder="Email"
-                autoComplete="email"
-                className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
-              />
-              <input
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                type="password"
-                placeholder="Пароль"
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
-                className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-text-muted focus:border-primary/40"
-              />
-            </div>
+                {authError && (
+                  <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2">{authError}</p>
+                )}
 
-            {authError && <div className="mt-2 text-xs text-primary">{authError}</div>}
+                <motion.button
+                  type="submit"
+                  disabled={isLoading || !email.trim() || !password.trim()}
+                  className="btn-primary w-full flex items-center justify-center gap-2 py-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  whileHover={{ scale: isLoading ? 1 : 1.02 }}
+                  whileTap={{ scale: isLoading ? 1 : 0.98 }}
+                >
+                  {isLoading ? 'Подключение...' : isRegister ? 'Создать аккаунт' : 'Войти'}
+                  <ArrowRight size={18} />
+                </motion.button>
+              </form>
 
-            <motion.button
-              type="submit"
-              disabled={isLoading || !email.trim() || !password.trim()}
-              className="btn-primary mt-3 flex w-full items-center justify-center gap-2 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              whileHover={{ scale: isLoading ? 1 : 1.02 }}
-              whileTap={{ scale: isLoading ? 1 : 0.98 }}
-            >
-              {isLoading ? 'Подключение...' : isRegister ? 'Создать аккаунт' : 'Войти и продолжить'}
-              <ArrowRight size={16} />
-            </motion.button>
-          </motion.form>
+              <p className="text-xs text-text-muted text-center mt-4">
+                Нажимая кнопку, вы подтверждаете, что вам исполнилось 18 лет
+              </p>
+            </motion.div>
+          </>
         )}
-
-        <motion.p
-          className="mt-5 text-xs text-text-muted"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-        >
-          18+ · Только для взрослых · Контент создан ИИ
-        </motion.p>
-      </motion.div>
+      </AnimatePresence>
     </div>
   )
 }
